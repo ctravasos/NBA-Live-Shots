@@ -46,13 +46,13 @@ export function parseGame(d) {
   }
   const events = (d.plays || []).map(p => {
     const type = (p.type?.text || '').replace(/\s+/g, ' '), pa = p.pointsAttempted;
-    const kind = p.shootingPlay && (pa === 2 || pa === 3) ? 'shot' : p.type?.id === '584' ? 'sub'
-      : p.type?.id === '615' ? 'jump' : /turnover/i.test(type) ? 'turnover' : p.shootingPlay ? 'ft' : 'other';
+    const kind = p.shootingPlay && (pa === 2 || pa === 3) ? 'shot' : p.type?.id === '615' ? 'jump' : /turnover/i.test(type) ? 'turnover' : p.shootingPlay ? 'ft' : 'other';
     const made = !!p.scoringPlay;
     return {
       id: p.id, kind, type, text: (p.text || '').replace(/\s+/g, ' '), period: p.period?.number || 0,
       clockText: p.clock?.displayValue || '', clock: clockSeconds(p.clock?.displayValue),
-      team: p.team?.id || '', player: p.participants?.[0]?.athlete?.id || '', player2: p.participants?.[1]?.athlete?.id || '',
+      team: p.team?.id || '', player: p.participants?.[0]?.athlete?.id || '',
+      player2: p.participants?.[1]?.athlete?.id || '',
       pa: kind === 'shot' ? pa : 0, made, pts: made ? p.scoreValue || 0 : 0,
       dunk: kind === 'shot' && /\bdunk/i.test(type),
       // A missed end-of-quarter heave is charged to the team, not the player.
@@ -64,19 +64,30 @@ export function parseGame(d) {
   return { state: st.state, detail: st.shortDetail, date: comp.date, away, home, players, events, lastPeriod: Math.max(0, ...events.map(e => e.period)) };
 }
 
+// ESPN also logs a team "offensive rebound" when a free throw is missed with more to come, or when the shooters keep
+// the ball anyway (flagrant, clear path). Nobody rebounded those, so they don't start a second chance.
+const deadBall = ft => {
+  const [, n, of] = /(\d) of (\d)/.exec(ft.type) || [];
+  return n !== of || /Flagrant|Clear Path/.test(ft.type);
+};
+
 // Sets e.first on the first field goal attempt of each possession; shots after an offensive rebound aren't first.
+// Sets e.second on everything after an offensive rebound in the same possession (for second chance points).
 // The possession changes when the team with the ball changes (same rule as NBA PreGame) and at each period start.
 export function markFirstShots(events) {
-  let team = '', period = 0, shot = false, over = false;
+  let team = '', period = 0, shot = false, over = false, second = false, last = null;
   for (const e of events) {
-    if (e.period !== period) { period = e.period; team = ''; }
+    if (e.period !== period) { period = e.period; team = ''; last = null; }
     const oreb = e.type === 'Offensive Rebound';
     const hasBall = e.kind === 'shot' || e.kind === 'turnover' || oreb || e.type === 'Defensive Rebound'
       || (/^Free Throw/.test(e.type) && !/Technical/.test(e.type));
     if (!hasBall || !e.team) continue;
     // `over`: this team just scored or turned it over, so another shot without a rebound is a new trip
     // (the feed skipped the other team's possession).
-    if (e.team !== team || (over && e.kind === 'shot')) { team = e.team; shot = false; }
+    if (e.team !== team || (over && e.kind === 'shot')) { team = e.team; shot = false; second = false; }
+    if (oreb && !(last && /^Free Throw/.test(last.type) && deadBall(last))) second = true;
+    e.second = second;
+    last = e;
     over = false;
     if (e.kind === 'shot') { e.first = !shot; shot = true; over = e.made; }
     else if (e.kind === 'turnover') over = true;
@@ -136,11 +147,7 @@ export function openingTip(g) {
 }
 
 export function floor(g, teamId) {
-  const subs = g.events.filter(e => e.kind === 'sub'), last = subs.at(-1);
-  const fresh = new Set(last ? subs.filter(e => e.period === last.period && e.clock === last.clock).map(e => e.player) : []);
-  const on = [...g.players.values()].filter(p => p.team === teamId && p.onFloor)
-    .sort((a, b) => (Number(a.jersey) || 0) - (Number(b.jersey) || 0)).map(p => ({ ...p, fresh: fresh.has(p.id) }));
-  return { on, subs: subs.filter(e => e.team === teamId).slice(-3).reverse() };
+  return [...g.players.values()].filter(p => p.team === teamId && p.onFloor).sort((a, b) => (Number(a.jersey) || 0) - (Number(b.jersey) || 0));
 }
 
 // One-minute windows, low end included: 11:00 is in 11:59-11:00, and 12:00 joins the first.

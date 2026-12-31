@@ -114,30 +114,31 @@ function drawFresh() {
 
 /* ---------- Tabs ---------- */
 
-// Each team's shooting, every shot next to only the first shot of each possession.
+// Each team's shooting: every shot, the first shot of each possession, and second chances. First + second = all.
 function breakdown() {
-  const g = S.game, ev = F.inSpan(g.events, S.span), rows = [['All shots', F.shotLines(ev)], ['First shot of possession', F.shotLines(ev.filter(e => e.first))]];
+  const g = S.game, ev = F.inSpan(g.events, S.span), all = F.shotLines(ev);
+  const rows = [['All shots', all], ['First shot', F.shotLines(ev.filter(e => e.first))], ['Second chance', F.shotLines(ev.filter(e => e.kind === 'shot' && !e.first))]];
+  const secondPts = id => ev.reduce((n, e) => n + (e.second && e.team === id ? e.pts : 0), 0);
   const split = (two, three) => {
     const n = two + three, p = n ? Math.round(100 * two / n) : 0;
     return `<td class="c"><b>${two}</b> <span class="muted">vs</span> <b>${three}</b><small>${n ? `${p}% / ${100 - p}%` : '–'}</small></td>`;
   };
-  return seg('span', Object.keys(F.SPANS).map(k => [k, k]), S.span) + both(t => `<section class="box scroll">${banner(t)}<table class="split"><thead><tr><th></th><th class="c">Shooting %</th><th class="c">Made: 2s vs 3s</th><th class="c">Attempted: 2s vs 3s</th></tr></thead><tbody>${rows.map(([label, l]) => {
-    const x = l.team(t.id);
-    return `<tr><td class="l">${label}</td><td class="c"><b>${x.fga ? `${(100 * x.fgm / x.fga).toFixed(1)}%` : '–'}</b><small>${x.fgm}-${x.fga}</small></td>${split(x.m2, x.m3)}${split(x.a2, x.a3)}</tr>`;
+  return seg('span', Object.keys(F.SPANS).map(k => [k, k]), S.span) + both(t => `<section class="box scroll">${banner(t)}<table class="split"><thead><tr><th></th><th class="c">Points</th><th class="c">Shooting %</th><th class="c">Made: 2s vs 3s</th><th class="c">Attempted: 2s vs 3s</th></tr></thead><tbody>${rows.map(([label, l], i) => {
+    const x = l.team(t.id), pts = i === 0 ? x.pts : i === 1 ? all.team(t.id).pts - secondPts(t.id) : secondPts(t.id);
+    return `<tr><td class="l">${label}</td><td class="c"><b>${pts}</b></td><td class="c"><b>${x.fga ? `${(100 * x.fgm / x.fga).toFixed(1)}%` : '–'}</b><small>${x.fgm}-${x.fga}</small></td>${split(x.m2, x.m3)}${split(x.a2, x.a3)}</tr>`;
   }).join('')}</tbody></table></section>`);
 }
 
 function liveTab() {
   const g = S.game, all = F.shotLines(g.events), shots = F.withAnchors(g.events).reverse();
   const floor = both(t => {
-    const f = F.floor(g, t.id);
-    const rows = f.on.map(p => {
+    const five = F.floor(g, t.id);
+    const rows = five.map(p => {
       const l = all.player(p.id);
-      return `<tr class="${p.fresh ? 'in' : ''}"><td class="num">${esc(p.jersey)}</td><td class="l">${star(p.id)}${esc(p.name)}${p.starter ? '' : ' <span class="tag">Bench</span>'}${p.fresh ? ' <span class="up">▲</span>' : ''}</td>
+      return `<tr><td class="num">${esc(p.jersey)}</td><td class="l">${star(p.id)}${esc(p.name)}${p.starter ? '' : ' <span class="tag">Bench</span>'}</td>
         <td>${l.pts}</td><td>${l.fgm}-${l.fga}</td><td>${l.m2}-${l.a2}</td><td>${l.m3}-${l.a3}</td></tr>`;
     }).join('');
-    const subs = f.subs.map(s => `<div class="sub ${S.fresh.has(s.id) ? 'new' : ''}"><span class="t">${when(s)}</span><span class="up">▲</span> ${short(s.player)} <span class="down">▼</span> ${short(s.player2)}</div>`).join('');
-    return `<section class="box">${banner(t)}${f.on.length ? `<table><thead><tr><th></th><th class="l">Player</th><th>PTS</th><th>FG</th><th>2P</th><th>3P</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted pad">Lineup not posted yet.</p>'}${subs}</section>`;
+    return `<section class="box">${banner(t)}${five.length ? `<table><thead><tr><th></th><th class="l">Player</th><th>PTS</th><th>FG</th><th>2P</th><th>3P</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted pad">Lineup not posted yet.</p>'}</section>`;
   });
 
   const feed = (title, list, showTeam) => `<section class="box">${title}${list.length ? `<table><thead><tr><th class="l">After</th><th class="l">Player</th><th class="l">Result</th><th>Time</th></tr></thead><tbody>${list.slice(0, 5).map(e =>

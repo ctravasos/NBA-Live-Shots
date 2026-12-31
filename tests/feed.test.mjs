@@ -26,6 +26,19 @@ test('missed heave counts for the team only', () => {
   assert.equal(l.player('p1').fga, 0); assert.equal(l.team('A').a3, 1);
 });
 
+test('second chance points', () => {
+  const A = o => ev({ type: 'Jump Shot', ...o }), ft = (type, made) => A({ kind: 'ft', type: `Free Throw - ${type}`, made, pts: made ? 1 : 0 });
+  const oreb = () => A({ kind: 'other', type: 'Offensive Rebound' }), make = o => A({ made: true, pts: 2, ...o });
+  const pts = list => { F.markFirstShots(list); return list.reduce((n, e) => n + (e.second ? e.pts : 0), 0); };
+  assert.equal(pts([A(), oreb(), make(), ft('1 of 1', true)]), 3);
+  assert.equal(pts([make(), make({ team: 'B' })]), 0);
+  assert.equal(pts([A(), oreb(), make({ team: 'B' })]), 0);
+  assert.equal(pts([ft('1 of 2', false), oreb(), ft('2 of 2', true)]), 0);            // no real rebound
+  assert.equal(pts([ft('2 of 2', false), oreb(), make()]), 2);
+  assert.equal(pts([ft('Flagrant 2 of 2', false), oreb(), make()]), 0);
+  assert.equal(pts([A(), oreb(), ft('Technical', true)]), 0);
+});
+
 test('first shot of the possession', () => {
   const A = o => ev({ type: 'Jump Shot', ...o }), B = o => A({ team: 'B', ...o });
   const oreb = () => A({ kind: 'other', type: 'Offensive Rebound' }), dreb = () => B({ kind: 'other', type: 'Defensive Rebound' });

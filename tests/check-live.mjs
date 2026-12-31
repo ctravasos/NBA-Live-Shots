@@ -23,9 +23,9 @@ for (const d of docs) {
       const before = g.events.slice(0, g.events.indexOf(e)), i = before.findLastIndex(x => x.type === 'Offensive Rebound' && x.team === t.id);
       return i < 0 || before.slice(i).some(x => x.team && x.team !== t.id && ['shot', 'turnover'].includes(x.kind));
     }).length;
-    return `${t.abbr} ${first} first + ${mine.length - first} second-chance = ${mine.length} FGA (${g.events.filter(e => e.type === 'Offensive Rebound' && e.team === t.id).length} off. rebounds, ${odd} unexplained)`;
+    return `${t.abbr} ${first} first + ${mine.length - first} second-chance = ${mine.length} FGA (${g.events.filter(e => e.type === 'Offensive Rebound' && e.team === t.id).length} off. rebounds, ${odd} unexplained), ${g.events.reduce((n, e) => n + (e.second && e.team === t.id ? e.pts : 0), 0)} second chance pts`;
   });
-  const floors = [g.away, g.home].map(t => F.floor(g, t.id).on.length).join('/');
+  const floors = [g.away, g.home].map(t => F.floor(g, t.id).length).join('/');
   const pts = [g.away, g.home].map(t => `${l.team(t.id).pts}/${t.score}`).join(' ');
   console.log(`${g.away.abbr}@${g.home.abbr} ${g.detail}: players ${n - bad.length}/${n}, team pts (ours/ESPN) ${pts}, on floor ${floors}, tip ${F.openingTip(g)?.winner || '?'}\n   ${chances.join('\n   ')}${bad.map(b => `\n   ${b}`).join('')}`);
 }
