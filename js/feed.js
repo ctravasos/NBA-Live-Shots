@@ -11,10 +11,6 @@ export function clockSeconds(text) {
 
 export const periodLength = p => (p <= 4 ? 720 : 300);
 export const periodName = p => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`);
-export const elapsed = e => {
-  const before = e.period <= 4 ? (e.period - 1) * 720 : 2880 + (e.period - 5) * 300;
-  return before + periodLength(e.period) - e.clock;
-};
 
 function team(c) {
   const t = c.team;
@@ -164,49 +160,4 @@ export function timeframes(g, period) {
       both: away && home ? 'Yes' : done ? 'No' : '',
     };
   });
-}
-
-/* ---------- Stat corrections: compare each poll with the one before ---------- */
-
-const LATE = 30;       // a new play this many game seconds behind the last poll's newest play was added late
-const mark = e => ({
-  kind: e.kind, pa: e.pa, made: e.made, player: e.player, team: e.team, dunk: e.dunk, period: e.period, clock: e.clock,
-  clockText: e.clockText, text: e.text, missing: 0,
-});
-
-function changes(a, b) {
-  if (a.kind !== b.kind) return [a.kind === 'shot' ? 'Shot → turnover' : 'Turnover → shot'];
-  const out = [];
-  if (a.kind === 'shot') {
-    if (a.made !== b.made) out.push(a.made ? 'Make → miss' : 'Miss → make');
-    if (a.pa !== b.pa) out.push(`${a.pa}PT → ${b.pa}PT`);
-    if (a.dunk !== b.dunk) out.push(b.dunk ? 'Now a dunk' : 'No longer a dunk');
-    if (a.made && b.made && (a.period !== b.period || windowOf(a) !== windowOf(b))) out.push('Moved to another minute');
-  }
-  // A blank shooter being filled in is normal, not a correction.
-  if (a.player && b.player && a.player !== b.player) out.push('Player changed');
-  if (a.team && b.team && a.team !== b.team) out.push('Team changed');
-  return out;
-}
-
-// prev is null on the first poll. Returns the next snapshot and any new corrections.
-export function diffFeed(prev, events) {
-  const cur = events.filter(e => e.kind === 'shot' || e.kind === 'turnover');
-  const count = events.length;
-  if (prev && count < prev.count * 0.9) return { snap: prev, found: [], partial: true };
-  const plays = {}, found = [];
-  const log = (what, was, now) => { const e = now || was; found.push({ what, period: e.period, clockText: e.clockText, was: was?.text || '', now: now?.text || '' }); };
-  const edge = prev ? Math.max(0, ...Object.values(prev.plays).map(elapsed)) : 0;
-  for (const e of cur) {
-    const now = plays[e.id] = mark(e), was = prev?.plays[e.id];
-    if (was) { const c = changes(was, now); if (c.length) log(c.join(', '), was, now); }
-    else if (prev && elapsed(e) < edge - LATE) log(e.kind === 'shot' ? 'Shot added late' : 'Turnover added late', null, now);
-  }
-  for (const [id, was] of Object.entries(prev?.plays || {})) {
-    if (plays[id]) continue;
-    // Gone for two polls in a row before it counts, so one glitchy response doesn't log anything.
-    if (was.missing) log(was.kind === 'shot' ? 'Shot removed' : 'Turnover removed', was, null);
-    else plays[id] = { ...was, missing: 1 };
-  }
-  return { snap: { count, plays }, found, partial: false };
 }

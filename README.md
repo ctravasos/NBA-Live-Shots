@@ -11,9 +11,8 @@ ESPN's public feed directly, so there is no server or build step.
   Below that: who is on the floor, recent subs, latest shots, key players, and whether both teams scored in each minute.
 - **Players**: every player's shooting by game, half or quarter.
 - **Firsts**: opening tip, first attempt / basket / 3 / dunk, and each player's firsts. Also for the 2nd half, Q2, Q3 and Q4.
-- **Corrections**: shots and turnovers ESPN changed, removed or added late since you opened the game in this browser.
 
-Star (☆) a player to make them a key player. Stars and corrections are saved in the browser.
+Star (☆) a player to make them a key player. Stars are saved in the browser.
 
 ## Rules
 

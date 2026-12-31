@@ -26,9 +26,6 @@ for (const d of docs) {
     return `${t.abbr} ${first} first + ${mine.length - first} second-chance = ${mine.length} FGA (${g.events.filter(e => e.type === 'Offensive Rebound' && e.team === t.id).length} off. rebounds, ${odd} unexplained)`;
   });
   const floors = [g.away, g.home].map(t => F.floor(g, t.id).on.length).join('/');
-  // Replay the game a few plays at a time: nothing was really corrected, so anything found is a false alarm.
-  let snap = null, alarms = 0;
-  for (let i = 5; i <= g.events.length; i += 3) { const r = F.diffFeed(snap, g.events.slice(0, i)); snap = r.snap; alarms += r.found.length; }
   const pts = [g.away, g.home].map(t => `${l.team(t.id).pts}/${t.score}`).join(' ');
-  console.log(`${g.away.abbr}@${g.home.abbr} ${g.detail}: players ${n - bad.length}/${n}, team pts (ours/ESPN) ${pts}, on floor ${floors}, tip ${F.openingTip(g)?.winner || '?'}, false alarms ${alarms}\n   ${chances.join('\n   ')}${bad.map(b => `\n   ${b}`).join('')}`);
+  console.log(`${g.away.abbr}@${g.home.abbr} ${g.detail}: players ${n - bad.length}/${n}, team pts (ours/ESPN) ${pts}, on floor ${floors}, tip ${F.openingTip(g)?.winner || '?'}\n   ${chances.join('\n   ')}${bad.map(b => `\n   ${b}`).join('')}`);
 }

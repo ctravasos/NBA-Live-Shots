@@ -2,8 +2,8 @@ import * as F from './feed.js';
 const { esc } = F;
 
 const API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const POLL = { in: 4000, pre: 30000, post: 60000 }, BOARD_POLL = 15000, BANNER_MS = 120000;
-const TABS = ['Live', 'Players', 'Firsts', 'Corrections'];
+const POLL = { in: 4000, pre: 30000, post: 60000 }, BOARD_POLL = 15000;
+const TABS = ['Live', 'Players', 'Firsts'];
 const $ = id => document.getElementById(id);
 
 const store = {
@@ -13,7 +13,7 @@ const store = {
 
 const S = {
   games: [], id: '', game: null, tab: 'Live', span: 'Game', firstSpan: 'Game', tfPeriod: 0, date: '',
-  stars: new Set(store.get('stars', [])), track: null, seen: null, fresh: new Set(), okAt: 0, error: '', partial: false, dismissed: 0,
+  stars: new Set(store.get('stars', [])), seen: null, fresh: new Set(), okAt: 0, error: '', partial: false,
 };
 
 /* ---------- Loading ---------- */
@@ -24,7 +24,7 @@ async function getJson(url) {
   return r.json();
 }
 
-let boardTimer, gameTimer, boardRun = 0, gameRun = 0, fails = 0;
+let boardTimer, gameTimer, boardRun = 0, gameRun = 0, fails = 0, shortPolls = 0;
 
 async function loadBoard() {
   clearTimeout(boardTimer);
@@ -46,10 +46,9 @@ async function loadBoard() {
 function openGame(id) {
   if (!/^\d+$/.test(id)) return;
   Object.assign(S, { id, game: null, seen: null, fresh: new Set(), tfPeriod: 0, okAt: 0, error: '', partial: false });
-  S.track = store.get(`game:${id}`, { snap: null, log: [], at: 0 });
-  fails = 0;
+  fails = 0; shortPolls = 0;
   history.replaceState(null, '', `#${id}`);
-  $('head').innerHTML = ''; $('banner').innerHTML = ''; $('tabs').hidden = true;
+  $('head').innerHTML = ''; $('tabs').hidden = true;
   $('view').innerHTML = '<p class="muted">Loading game…</p>';
   drawGames(); loadGame();
 }
@@ -61,12 +60,10 @@ async function loadGame() {
   try {
     const g = F.parseGame(await getJson(`${API}/summary?event=${S.id}`));
     if (run !== gameRun) return;
-    const { snap, found, partial } = F.diffFeed(S.track.snap, g.events);
-    S.partial = partial;
-    if (!partial) {
-      const at = Date.now();
-      S.track = { snap, at, log: [...S.track.log, ...found.map(c => ({ ...c, at }))] };
-      store.set(`game:${S.id}`, S.track);
+    // ESPN sometimes sends a cut-off play list: keep the last good one, unless it stays short.
+    S.partial = !!S.game && g.events.length < S.game.events.length * 0.9 && ++shortPolls < 4;
+    if (!S.partial) {
+      shortPolls = 0;
       S.fresh = new Set(S.seen ? g.events.filter(e => !S.seen.has(e.id)).map(e => e.id) : []);
       S.seen = new Set(g.events.map(e => e.id));
       S.game = g;
@@ -113,12 +110,6 @@ function drawFresh() {
   el.className = `fresh ${late || S.error ? 'late' : g.state}`;
   el.textContent = S.partial ? 'ESPN sent a partial feed, holding the last good one' : late || S.error ? `Delayed · last update ${age}s ago`
     : g.state === 'in' ? `Live · ${age}s ago` : g.state === 'post' ? 'Final' : 'Not started';
-}
-
-function drawBanner() {
-  const c = S.track.log.at(-1);
-  $('banner').innerHTML = c && Date.now() - c.at < BANNER_MS && c.at !== S.dismissed
-    ? `<div class="alert" role="alert"><b>Stat correction</b> ${esc(c.what)} · ${when(c)} · ${esc(c.now || c.was)}<button data-dismiss="${c.at}" aria-label="Dismiss">✕</button></div>` : '';
 }
 
 /* ---------- Tabs ---------- */
@@ -206,24 +197,15 @@ function firstsTab() {
   return `${seg('first', ['Game', '2H', 'Q2', 'Q3', 'Q4'].map(k => [k, k]), S.firstSpan)}${tipHtml}<div class="cols three">${card('<div class="team">Either team</div>')}${card(banner(g.away), g.away.id)}${card(banner(g.home), g.home.id)}</div><h2>By player</h2>${tables}`;
 }
 
-function correctionsTab() {
-  const log = [...S.track.log].reverse();
-  const note = '<p class="muted">Changes ESPN makes to shots and turnovers after posting them, since you first opened this game in this browser.</p>';
-  if (!log.length) return `${note}<p>None so far.</p>`;
-  return `${note}<div class="box scroll"><table><thead><tr><th class="l">Seen</th><th class="l">Game time</th><th class="l">Change</th><th class="l">Was</th><th class="l">Now</th></tr></thead><tbody>${log.map(c =>
-    `<tr><td class="l">${new Date(c.at).toLocaleTimeString()}</td><td class="l">${when(c)}</td><td class="l"><b>${esc(c.what)}</b></td><td class="l wrap">${esc(c.was) || '–'}</td><td class="l wrap">${esc(c.now) || '–'}</td></tr>`).join('')}</tbody></table></div>`;
-}
-
 function draw() {
   const g = S.game;
   if (!g) return;
   const side = (t, c) => `<div class="side ${c}"><img src="${t.logo}" alt=""><span>${esc(t.name)}</span><b>${g.state === 'pre' ? '' : esc(t.score)}</b></div>`;
   $('head').innerHTML = `<div class="score">${side(g.away, 'a')}<div class="clock">${g.state === 'pre' ? new Date(g.date).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : esc(g.detail)}</div>${side(g.home, 'h')}</div>`;
   $('tabs').hidden = false;
-  $('tabs').innerHTML = TABS.map(t => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}" aria-pressed="${t === S.tab}">${t}${t === 'Corrections' && S.track.log.length ? ` <span class="count">${S.track.log.length}</span>` : ''}</button>`).join('');
-  drawBanner();
+  $('tabs').innerHTML = TABS.map(t => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}" aria-pressed="${t === S.tab}">${t}</button>`).join('');
   $('view').innerHTML = g.state === 'pre' && !g.events.length ? '<p class="muted">This fills in by itself once the game tips off.</p>'
-    : { Live: liveTab, Players: playersTab, Firsts: firstsTab, Corrections: correctionsTab }[S.tab]();
+    : { Live: liveTab, Players: playersTab, Firsts: firstsTab }[S.tab]();
 }
 
 /* ---------- Clicks ---------- */
@@ -238,19 +220,16 @@ document.addEventListener('click', e => {
   else if (d.span) S.span = d.span;
   else if (d.first) S.firstSpan = d.first;
   else if (d.tf) S.tfPeriod = Number(d.tf);
-  else if (d.dismiss) S.dismissed = Number(d.dismiss);
   else return;
   draw();
 });
 $('date').addEventListener('change', e => { S.date = e.target.value; S.id = ''; S.game = null; gameRun++; clearTimeout(gameTimer); $('head').innerHTML = ''; $('tabs').hidden = true; loadBoard(); });
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== S.id) openGame(id); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.id) loadGame(); });
-setInterval(() => { drawFresh(); if (S.game) drawBanner(); }, 1000);
+setInterval(drawFresh, 1000);
 
-// Forget games not opened in the last 3 days.
-try {
-  for (const k of Object.keys(localStorage)) if (k.startsWith('nls:game:') && Date.now() - (store.get(k.slice(4), {}).at || 0) > 3 * 864e5) localStorage.removeItem(k);
-} catch { /* storage blocked */ }
+// Clear data saved by the old Corrections tab.
+try { for (const k of Object.keys(localStorage)) if (k.startsWith('nls:game:')) localStorage.removeItem(k); } catch { /* storage blocked */ }
 
 if (/^#\d+$/.test(location.hash)) openGame(location.hash.slice(1));
 loadBoard();
