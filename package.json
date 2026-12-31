@@ -1,0 +1,1 @@
+{ "name": "nba-live-shots", "private": true, "type": "module", "scripts": { "test": "node --test tests/feed.test.mjs", "check": "node tests/check-live.mjs" } }

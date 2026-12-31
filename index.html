@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Live Shots</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='%23F26B1D'/><path d='M1 12h22M12 1v22M4 4c5 5 5 11 0 16M20 4c-5 5-5 11 0 16' stroke='%23111' fill='none' stroke-width='1.5'/></svg>">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<header class="navbar">
+  <a class="logo" href="./">NBA Live Shots</a>
+  <label class="date">Date <input type="date" id="date"></label>
+  <span id="fresh" class="fresh" role="status"></span>
+</header>
+<nav id="games" class="games" aria-label="Games"></nav>
+<main class="page">
+  <div id="banner"></div>
+  <div id="head"></div>
+  <div id="tabs" class="tabs" hidden></div>
+  <div id="view"><p class="muted">Loading games…</p></div>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
