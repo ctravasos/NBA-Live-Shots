@@ -7,6 +7,8 @@ const ev = o => ({ id: String(++n), kind: 'shot', pa: 2, made: false, pts: 0, pl
 
 test('clock', () => { assert.equal(F.clockSeconds('4:09'), 249); assert.equal(F.clockSeconds('32.5'), 32.5); assert.equal(F.clockSeconds(''), 0); });
 
+test('text color on team colors', () => { assert.equal(F.textOn('#000000'), '#fff'); assert.equal(F.textOn('#fdb927'), '#111'); assert.equal(F.textOn('#552583'), '#fff'); });
+
 test('minute windows include their low end', () => {
   const g = { state: 'in', lastPeriod: 1, away: { id: 'A' }, home: { id: 'B' }, events: [ev({ clock: 660, made: true, pts: 2 }), ev({ clock: 659, made: true, pts: 3, team: 'B' })] };
   const [a, b] = F.timeframes(g, 1);

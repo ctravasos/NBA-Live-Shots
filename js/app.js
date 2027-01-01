@@ -125,7 +125,7 @@ function breakdown() {
   };
   return seg('span', Object.keys(F.SPANS).map(k => [k, k]), S.span) + both(t => `<section class="box scroll">${banner(t)}<table class="split"><thead><tr><th></th><th class="c">Points</th><th class="c">Shooting %</th><th class="c">Made: 2s vs 3s</th><th class="c">Attempted: 2s vs 3s</th></tr></thead><tbody>${rows.map(([label, l], i) => {
     const x = l.team(t.id), pts = i === 0 ? x.pts : i === 1 ? all.team(t.id).pts - secondPts(t.id) : secondPts(t.id);
-    return `<tr><td class="l">${label}</td><td class="c"><b>${pts}</b></td><td class="c"><b>${x.fga ? `${(100 * x.fgm / x.fga).toFixed(1)}%` : '–'}</b><small>${x.fgm}-${x.fga}</small></td>${split(x.m2, x.m3)}${split(x.a2, x.a3)}</tr>`;
+    return `<tr${i === 0 ? ` class="tc" style="--c:${t.color};--t:${F.textOn(t.color)}"` : ''}><td class="l">${label}</td><td class="c"><b>${pts}</b></td><td class="c"><b>${x.fga ? `${(100 * x.fgm / x.fga).toFixed(1)}%` : '–'}</b><small>${x.fgm}-${x.fga}</small></td>${split(x.m2, x.m3)}${split(x.a2, x.a3)}</tr>`;
   }).join('')}</tbody></table></section>`);
 }
 
