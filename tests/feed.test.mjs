@@ -9,6 +9,8 @@ test('clock', () => { assert.equal(F.clockSeconds('4:09'), 249); assert.equal(F.
 
 test('text color on team colors', () => { assert.equal(F.textOn('#000000'), '#fff'); assert.equal(F.textOn('#fdb927'), '#111'); assert.equal(F.textOn('#552583'), '#fff'); });
 
+test('dark teams use their second color for edges', () => { assert.equal(F.edgeColor('#0a2240', '#b4975a'), '#b4975a'); assert.equal(F.edgeColor('#552583', '#fdb927'), '#552583'); });
+
 test('minute windows include their low end', () => {
   const g = { state: 'in', lastPeriod: 1, away: { id: 'A' }, home: { id: 'B' }, events: [ev({ clock: 660, made: true, pts: 2 }), ev({ clock: 659, made: true, pts: 3, team: 'B' })] };
   const [a, b] = F.timeframes(g, 1);
