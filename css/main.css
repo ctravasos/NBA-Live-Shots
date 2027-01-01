@@ -49,6 +49,8 @@ th { font-size: 11px; color: var(--text-2); } .l { text-align: left; }
 tbody tr:hover td { background: var(--hover); }
 .num { width: 34px; color: var(--text-2); } .total td { font-weight: 700; border-top: 1px solid var(--border); }
 .c { text-align: center; } .split td { padding: 9px 10px; } .split td b { font-size: 17px; } .split td small { display: block; }
+/* Player firsts: columns share the panel's width and times sit under results, so it never scrolls sideways */
+.pf { table-layout: fixed; } .pf th:first-child { width: 34%; } .pf th, .pf td { white-space: normal; } .pf td small { display: block; }
 .tf td, .tf th { text-align: center; } .tf .l { text-align: left; } .tf .cur { background: rgba(242, 107, 29, .18); }
 .star { padding: 0 6px 0 0; color: var(--text-2); font-size: 15px; line-height: 1; } .star.on, .star:hover { color: #f5c542; }
 .pill { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 700; }
@@ -62,7 +64,11 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; p
 .tip { padding: 10px 12px; margin-bottom: 14px; }
 .new { animation: flash 3.5s ease-out; } @keyframes flash { from { background: rgba(242, 107, 29, .55); } }
 @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
-@media (max-width: 900px) { .cols, .cols.three { grid-template-columns: minmax(0, 1fr); } .page { padding: 12px 10px 40px; } .score { gap: 10px; }
+@media (max-width: 1200px) { .cols, .cols.three { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .page { padding: 12px 10px 40px; } .score { gap: 10px; }
   .side { font-size: 13px; gap: 8px; } .side span { display: none; } .navbar { gap: 12px; padding: 0 10px; } .games { padding: 10px; } th, td { padding: 6px 7px; } }
-@media (max-width: 500px) { .split th, .split td { white-space: normal; padding: 7px 5px; } .split td b { font-size: 15px; } .split .l { font-size: 12px; } th, td { padding: 6px 5px; } td .tag { padding: 0 3px; }
+.under { display: none; }
+@media (max-width: 500px) { .pct { display: none; } .under { display: block; } td.l { white-space: normal; } td { font-size: 13px; }
+  .tf { table-layout: fixed; } .tf th, .tf td { padding: 6px 0; font-size: 11px; } .tf th { font-size: 9px; } .tf .l { width: 44px; padding-left: 4px; white-space: normal; } .tf .pill { padding: 0 2px; font-size: 10px; }
+  .split th, .split td { white-space: normal; padding: 7px 5px; } .split td b { font-size: 15px; } .split .l { font-size: 12px; } th, td { padding: 6px 5px; } td .tag { padding: 0 3px; }
   .logo { font-size: 15px; white-space: nowrap; } .fresh { white-space: nowrap; font-size: 11px; } .tabs button { padding: 9px 12px; } }

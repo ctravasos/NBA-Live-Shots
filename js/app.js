@@ -169,11 +169,13 @@ function liveTab() {
 
 function playersTab() {
   const g = S.game, l = F.shotLines(F.inSpan(g.events, S.span)), full = S.span === 'Game';
-  const cells = x => `<td><b>${x.pts}</b></td><td>${x.fgm}-${x.fga}</td><td>${pct(x.fgm, x.fga)}</td><td>${x.m2}-${x.a2}</td><td>${pct(x.m2, x.a2)}</td><td>${x.m3}-${x.a3}</td><td>${pct(x.m3, x.a3)}</td><td>${x.dunks}</td>`;
+  // On phones the % columns are hidden and each % sits under its makes-attempts instead.
+  const shot = (m, a) => `<td>${m}-${a}<small class="under">${a ? `${pct(m, a)}%` : '–'}</small></td><td class="pct">${pct(m, a)}</td>`;
+  const cells = x => `<td><b>${x.pts}</b></td>${shot(x.fgm, x.fga)}${shot(x.m2, x.a2)}${shot(x.m3, x.a3)}<td>${x.dunks}</td>`;
   return seg('span', Object.keys(F.SPANS).map(k => [k, k]), S.span) + both(t => {
     const list = [...g.players.values()].filter(p => p.team === t.id && p.played)
       .sort((a, b) => l.player(b.id).fga - l.player(a.id).fga || l.player(b.id).pts - l.player(a.id).pts || b.min - a.min);
-    return `<section class="box scroll">${banner(t)}<table><thead><tr><th class="l">Player</th>${full ? '<th>MIN</th>' : ''}<th>PTS</th><th>FG</th><th>FG%</th><th>2P</th><th>2P%</th><th>3P</th><th>3P%</th><th>DNK</th></tr></thead><tbody>
+    return `<section class="box scroll">${banner(t)}<table><thead><tr><th class="l">Player</th>${full ? '<th>MIN</th>' : ''}<th>PTS</th><th>FG</th><th class="pct">FG%</th><th>2P</th><th class="pct">2P%</th><th>3P</th><th class="pct">3P%</th><th>DNK</th></tr></thead><tbody>
       ${list.map(p => `<tr><td class="l">${star(p.id)}${esc(p.name)}${p.onFloor && g.state === 'in' ? ' <span class="dot" title="On the floor"></span>' : ''}</td>${full ? `<td>${p.min}</td>` : ''}${cells(l.player(p.id))}</tr>`).join('')}
       <tr class="total"><td class="l">Team</td>${full ? '<td></td>' : ''}${cells(l.team(t.id))}</tr></tbody></table></section>`;
   });
@@ -192,7 +194,7 @@ function firstsTab() {
   const tables = both(t => {
     const rows = [...g.players.values()].filter(p => p.team === t.id && p.played).map(p => ({ p, f: F.playerFirsts(ev, p.id) }))
       .filter(r => r.f.attempt || (r.p.starter && S.firstSpan === 'Game')).sort((a, b) => b.p.starter - a.p.starter);
-    return `<section class="box scroll">${banner(t)}<table><thead><tr><th class="l">Player</th><th class="l">First attempt</th><th class="l">First basket</th><th class="l">First 3 attempt</th></tr></thead><tbody>${rows.map(({ p, f }) =>
+    return `<section class="box scroll">${banner(t)}<table class="pf"><thead><tr><th class="l">Player</th><th class="l">First attempt</th><th class="l">First basket</th><th class="l">First 3 attempt</th></tr></thead><tbody>${rows.map(({ p, f }) =>
       `<tr><td class="l">${star(p.id)}${esc(p.name)}${p.starter ? '' : ' <span class="tag">Bench</span>'}</td><td class="l">${cell(f.attempt)}</td><td class="l">${cell(f.make)}</td><td class="l">${cell(f.three)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted l">No shots yet.</td></tr>'}</tbody></table></section>`;
   });
   return `${seg('first', ['Game', '2H', 'Q2', 'Q3', 'Q4'].map(k => [k, k]), S.firstSpan)}${tipHtml}<div class="cols three">${card('<div class="team">Either team</div>')}${card(banner(g.away), g.away.id)}${card(banner(g.home), g.home.id)}</div><h2>By player</h2>${tables}`;
