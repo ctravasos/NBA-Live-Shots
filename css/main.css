@@ -49,6 +49,9 @@ th { font-size: 11px; color: var(--text-2); } .l { text-align: left; }
 tbody tr:hover td { background: var(--hover); }
 .num { width: 34px; color: var(--text-2); } .total td { font-weight: 700; border-top: 1px solid var(--border); }
 .c { text-align: center; } .split td { padding: 9px 10px; } .split td b { font-size: 17px; } .split td small { display: block; }
+/* Starters */
+.pf .starter td { background: #2C3543; } .pf .starter td:first-child { font-weight: 700; box-shadow: inset 4px 0 var(--accent); } .pf .starter:hover td { background: var(--hover); }
+
 /* All shots row in the team's primary color */
 .split .tc td, .split .tc:hover td { background: var(--c); color: var(--t); } .split .tc td.l { font-weight: 700; } .split .tc small, .split .tc .muted { color: inherit; }
 
@@ -58,6 +61,8 @@ tbody tr:hover td { background: var(--hover); }
 .star { padding: 0 6px 0 0; color: var(--text-2); font-size: 15px; line-height: 1; } .star.on, .star:hover { color: #f5c542; }
 .pill { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 700; }
 .pill.yes { background: rgba(63, 178, 127, .18); color: #5fd3a0; } .pill.no { background: rgba(217, 83, 79, .16); color: var(--loss); }
+/* 3s: solid capsule. 2s: soft rectangle. Green and red still mean make and miss. */
+.pill.three { border-radius: 99px; color: #111; } .pill.yes.three { background: #4cc98f; } .pill.no.three { background: #ee7a76; }
 .tag { border: 1px solid var(--border); color: var(--text-2); border-radius: 4px; padding: 0 5px; font-size: 10px; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--win); }
 .key { border-left: 4px solid var(--c); padding: 9px 12px; margin-bottom: 8px; }
