@@ -161,8 +161,8 @@ function liveTab() {
   const p = S.tfPeriod || Math.max(1, g.lastPeriod), tf = F.timeframes(g, p);
   const cells = fn => tf.map(w => `<td class="${w.current ? 'cur' : ''}">${fn(w)}</td>`).join('');
   const frames = `<div class="box scroll"><table class="tf"><thead><tr><th class="l">Minute</th>${tf.map(w => `<th class="${w.current ? 'cur' : ''}">${w.label}</th>`).join('')}</tr></thead><tbody>
-    <tr><td class="l">${esc(g.away.abbr)}</td>${cells(w => (w.started ? w.away : ''))}</tr><tr><td class="l">${esc(g.home.abbr)}</td>${cells(w => (w.started ? w.home : ''))}</tr>
-    <tr><td class="l">Both scored</td>${cells(w => (w.both ? `<span class="pill ${w.both === 'Yes' ? 'yes' : 'no'}">${w.both}</span>` : ''))}</tr></tbody></table></div>`;
+    <tr><td class="l">Both scored</td>${cells(w => (w.both ? `<span class="pill ${w.both === 'Yes' ? 'yes' : 'no'}">${w.both}</span>` : ''))}</tr>
+    <tr><td class="l">${esc(g.away.abbr)}</td>${cells(w => (w.started ? w.away : ''))}</tr><tr><td class="l">${esc(g.home.abbr)}</td>${cells(w => (w.started ? w.home : ''))}</tr></tbody></table></div>`;
   const periods = Array.from({ length: Math.max(4, g.lastPeriod) }, (_, i) => [i + 1, F.periodName(i + 1)]);
 
   return `${breakdown()}<h2>On the floor</h2>${floor}<h2>Latest shots</h2>${feeds}<h2>Key players ${auto ? '<small>Top scorers until you star someone</small>' : ''}</h2>${keys}<h2>Both teams to score, by minute</h2>${seg('tf', periods, p)}${frames}`;
