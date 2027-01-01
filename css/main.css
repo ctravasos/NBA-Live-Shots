@@ -15,8 +15,6 @@ h2 small { margin-left: 6px; }
 
 .navbar { display: flex; align-items: center; gap: 20px; padding: 0 20px; height: 52px; background: var(--nav-bg); }
 .logo { color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; }
-.date { font-size: 12px; color: var(--text-2); }
-.date input { background: var(--surface); color: var(--text); color-scheme: dark; border: 1px solid var(--border); border-radius: var(--radius); padding: 5px 8px; }
 .fresh { margin-left: auto; font-size: 12px; color: var(--text-2); }
 .fresh.in { color: var(--win); } .fresh.late { color: var(--loss); font-weight: 700; }
 
@@ -67,4 +65,4 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; p
 @media (max-width: 900px) { .cols, .cols.three { grid-template-columns: minmax(0, 1fr); } .page { padding: 12px 10px 40px; } .score { gap: 10px; }
   .side { font-size: 13px; gap: 8px; } .side span { display: none; } .navbar { gap: 12px; padding: 0 10px; } .games { padding: 10px; } th, td { padding: 6px 7px; } }
 @media (max-width: 500px) { .split th, .split td { white-space: normal; padding: 7px 5px; } .split td b { font-size: 15px; } .split .l { font-size: 12px; } th, td { padding: 6px 5px; } td .tag { padding: 0 3px; }
-  .logo { font-size: 15px; white-space: nowrap; } .date { font-size: 0; } .fresh { white-space: nowrap; font-size: 11px; } .tabs button { padding: 9px 12px; } }
+  .logo { font-size: 15px; white-space: nowrap; } .fresh { white-space: nowrap; font-size: 11px; } .tabs button { padding: 9px 12px; } }

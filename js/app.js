@@ -12,7 +12,7 @@ const store = {
 };
 
 const S = {
-  games: [], id: '', game: null, tab: 'Live', span: 'Game', firstSpan: 'Game', tfPeriod: 0, date: '',
+  games: [], id: '', game: null, tab: 'Live', span: 'Game', firstSpan: 'Game', tfPeriod: 0,
   stars: new Set(store.get('stars', [])), seen: null, fresh: new Set(), okAt: 0, error: '', partial: false,
 };
 
@@ -30,12 +30,12 @@ async function loadBoard() {
   clearTimeout(boardTimer);
   const run = ++boardRun;
   try {
-    const games = F.parseScoreboard(await getJson(`${API}/scoreboard${S.date ? `?dates=${S.date.replaceAll('-', '')}` : ''}`));
+    const games = F.parseScoreboard(await getJson(`${API}/scoreboard`));
     if (run !== boardRun) return;
     const rank = { in: 0, pre: 1, post: 2 };
     S.games = games.sort((a, b) => rank[a.state] - rank[b.state] || a.date.localeCompare(b.date));
     drawGames();
-    if (!S.id) S.games.length ? openGame(S.games[0].id) : ($('view').innerHTML = '<p class="muted">No games on this date.</p>');
+    if (!S.id) S.games.length ? openGame(S.games[0].id) : ($('view').innerHTML = '<p class="muted">No games today.</p>');
   } catch (e) {
     if (run !== boardRun) return;
     if (!S.games.length) $('games').innerHTML = `<span class="muted">Couldn't load the games (${esc(e.message)}). Retrying…</span>`;
@@ -100,7 +100,7 @@ function drawGames() {
     const row = t => `<span class="gt"><img src="${t.logo}" alt="">${esc(t.abbr)}<b>${g.state === 'pre' ? '' : esc(t.score)}</b></span>`;
     const time = g.state === 'pre' ? new Date(g.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : esc(g.detail);
     return `<button data-game="${g.id}" class="gcard ${g.state} ${g.id === S.id ? 'on' : ''}">${row(g.away)}${row(g.home)}<small>${time}</small></button>`;
-  }).join('') || '<span class="muted">No games on this date.</span>';
+  }).join('') || '<span class="muted">No games today.</span>';
 }
 
 function drawFresh() {
@@ -224,7 +224,6 @@ document.addEventListener('click', e => {
   else return;
   draw();
 });
-$('date').addEventListener('change', e => { S.date = e.target.value; S.id = ''; S.game = null; gameRun++; clearTimeout(gameTimer); $('head').innerHTML = ''; $('tabs').hidden = true; loadBoard(); });
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== S.id) openGame(id); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.id) loadGame(); });
 setInterval(drawFresh, 1000);
