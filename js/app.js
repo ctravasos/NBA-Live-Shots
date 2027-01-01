@@ -90,6 +90,7 @@ const short = id => esc(S.game.players.get(id)?.short || 'Unknown');
 const teamOf = id => (id === S.game.away.id ? S.game.away : S.game.home);
 const when = e => `${esc(e.clockText)} ${F.periodName(e.period)}`;
 const shotPill = e => `<span class="pill ${e.made ? 'yes' : 'no'} ${e.pa === 3 ? 'three' : ''}">${e.made ? 'Made' : 'Missed'} ${e.pa}</span>`;
+const madeMissed = e => `<span class="pill ${e.made ? 'yes' : 'no'}">${e.made ? 'Made' : 'Missed'}</span>`;
 const shotWord = e => `${shotPill(e)}${e.dunk ? ' <span class="tag">Dunk</span>' : ''}${e.heaveMiss ? ' <span class="tag">Heave</span>' : ''}`;
 const banner = t => `<div class="team" style="--c:${t.color}"><img src="${t.logo}" alt="">${esc(t.name)}</div>`;
 const seg = (name, opts, on) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-${name}="${v}" class="${String(v) === String(on) ? 'on' : ''}" aria-pressed="${String(v) === String(on)}">${l}</button>`).join('')}</div>`;
@@ -184,19 +185,19 @@ function playersTab() {
 
 function firstsTab() {
   const g = S.game, ev = F.inSpan(g.events, S.firstSpan);
-  const val = e => (e ? `<b>${short(e.player)}</b> ${shotPill(e)}<small>${when(e)}</small>` : '<span class="muted">–</span>');
+  const val = (e, result = shotPill) => (e ? `<b>${short(e.player)}</b> ${result(e)}<small>${when(e)}</small>` : '<span class="muted">–</span>');
   const card = (title, id) => {
     const f = F.firsts(ev, id);
-    return `<section class="box">${title}<dl><dt>First attempt</dt><dd>${val(f.attempt)}</dd><dt>First basket</dt><dd>${val(f.make)}</dd><dt>First 3 made</dt><dd>${val(f.three)}</dd><dt>First dunk made</dt><dd>${val(f.dunk)}</dd></dl></section>`;
+    return `<section class="box">${title}<dl><dt>First attempt</dt><dd>${val(f.attempt, madeMissed)}</dd><dt>First basket</dt><dd>${val(f.make)}</dd><dt>First 3 made</dt><dd>${val(f.three)}</dd><dt>First dunk made</dt><dd>${val(f.dunk)}</dd></dl></section>`;
   };
   const tip = S.firstSpan === 'Game' && F.openingTip(g);
   const tipHtml = tip ? `<div class="box tip"><span class="muted">Opening tip</span> ${tip.jumpers.map(p => `<b>${esc(p.name)}</b>`).join(' vs ')} ${tip.winner ? `<span class="pill yes">${esc(teamOf(tip.winner).abbr)} won</span>` : ''}</div>` : '';
-  const cell = e => (e ? `${shotWord(e)} <small>${when(e)}</small>` : '<span class="muted">–</span>');
+  const cell = (e, result = madeMissed) => (e ? `${result(e)} <small>${when(e)}</small>` : '<span class="muted">–</span>');
   const tables = both(t => {
     const rows = [...g.players.values()].filter(p => p.team === t.id && p.played).map(p => ({ p, f: F.playerFirsts(ev, p.id) }))
       .filter(r => r.f.attempt || (r.p.starter && S.firstSpan === 'Game')).sort((a, b) => b.p.starter - a.p.starter);
     return `<section class="box scroll">${banner(t)}<table class="pf" style="--c:${t.edge}"><thead><tr><th class="l">Player</th><th class="l">First attempt</th><th class="l">First basket</th><th class="l">First 3 attempt</th></tr></thead><tbody>${rows.map(({ p, f }) =>
-      `<tr class="${p.starter ? 'starter' : ''}"><td class="l">${star(p.id)}${esc(p.name)}</td><td class="l">${cell(f.attempt)}</td><td class="l">${cell(f.make)}</td><td class="l">${cell(f.three)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted l">No shots yet.</td></tr>'}</tbody></table></section>`;
+      `<tr class="${p.starter ? 'starter' : ''}"><td class="l">${star(p.id)}${esc(p.name)}</td><td class="l">${cell(f.attempt)}</td><td class="l">${cell(f.make, shotWord)}</td><td class="l">${cell(f.three)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted l">No shots yet.</td></tr>'}</tbody></table></section>`;
   });
   return `${seg('first', ['Game', '2H', 'Q2', 'Q3', 'Q4'].map(k => [k, k]), S.firstSpan)}${tipHtml}<div class="cols three">${card('<div class="team">Either team</div>')}${card(banner(g.away), g.away.id)}${card(banner(g.home), g.home.id)}</div><h2>By player <small>Starters highlighted</small></h2>${tables}`;
 }
